@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SONO//DECK — Kinetic Lyrics Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4EFE6;
+      --paper: #EAE2D3;
+      --ink: #16181D;
+      --cobalt: #1D4ED8;
+      --acid: #C8F31D;
+      --vermilion: #D94E28;
+      --shadow: 4px 4px 0 #16181D;
+      --shadow-sm: 2px 2px 0 #16181D;
+      --chamfer: polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      min-height: 100vh;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    button, a, .card, .tab-btn, .pill {
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      font-size: 16px !important;
+      font-family: 'Space Mono', monospace;
+      color: var(--ink);
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      outline: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      min-height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      border-left: 2px solid var(--ink);
+      border-right: 2px solid var(--ink);
+      background: var(--bg);
+    }
+
+    /* Header / Top Search */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 2px solid var(--ink);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-badge {
+      background: var(--acid);
+      border: 2px solid var(--ink);
+      padding: 2px 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+      clip-path: var(--chamfer);
+    }
+
+    .search-input:focus {
+      background: #fff;
+      border-color: var(--cobalt);
+    }
+
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--cobalt);
+      color: #fff;
+    }
+
+    .btn-acid {
+      background: var(--acid);
+      color: var(--ink);
+    }
+
+    .btn-danger {
+      background: var(--vermilion);
+      color: #fff;
+    }
+
+    /* Live Suggestions Dropdown */
+    .suggestions {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow);
+      z-index: 60;
+      max-height: 320px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .suggestions.open { display: block; }
+
+    .sug-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid var(--ink);
+      cursor: pointer;
+    }
+
+    .sug-item:hover { background: var(--acid); }
+
+    .sug-item img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border: 1.5px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    main {
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Home Grid */
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title span {
+      background: var(--ink);
+      color: var(--acid);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .card:hover { transform: translate(-1px, -1px); }
+
+    .card-cover {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+
+    .card-meta {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      color: #444;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1.5px solid var(--ink);
+      text-transform: uppercase;
+    }
+
+    .badge-synced { background: var(--acid); }
+    .badge-plain { background: var(--paper); }
+
+    /* Filters */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: var(--acid);
+    }
+
+    /* Kinetic Lyrics Stage */
+    .stage-box {
+      border: 2px solid var(--ink);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 20px 16px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px dashed rgba(244, 239, 230, 0.35);
+      padding-bottom: 12px;
+    }
+
+    .stage-cover {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border: 2px solid var(--acid);
+      flex-shrink: 0;
+    }
+
+    .lyrics-viewport {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px 8px;
+      gap: 14px;
+    }
+
+    .lyric-prev, .lyric-next {
+      font-size: 1rem;
+      opacity: 0.45;
+      transition: all 0.25s ease;
+    }
+
+    .lyric-active {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.5rem, 4.5vw, 2.6rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--acid);
+      transform: scale(1.03);
+      transition: all 0.2s ease;
+    }
+
+    .beat-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      height: 36px;
+    }
+
+    .beat-bar {
+      width: 8px;
+      background: var(--cobalt);
+      border: 1px solid var(--bg);
+      height: 8px;
+      transition: height 0.12s ease;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* YouTube Hidden/Mini Embed */
+    .yt-wrap {
+      margin-top: 12px;
+      border: 2px solid var(--ink);
+      background: #000;
+      aspect-ratio: 16 / 9;
+      max-height: 220px;
+      width: 100%;
+    }
+
+    .yt-wrap.hidden { display: none; }
+
+    /* Bottom Mini-Player Dock */
+    .mini-dock {
+      border-top: 2px solid var(--ink);
+      background: var(--paper);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-cover {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .mini-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-artist {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Nav Rail */
+    nav.rail {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 2px solid var(--ink);
+      background: var(--bg);
+    }
+
+    .tab-btn {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 12px 6px;
+      border: none;
+      border-right: 2px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--acid);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--acid);
+      border: 2px solid var(--acid);
+      padding: 8px 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      z-index: 100;
+      display: none;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand-row">
+        <div class="brand-logo">
+          SONO//DECK <span class="brand-badge">ISSUE 01</span>
+        </div>
+        <button class="btn" id="toggleYtBtn" type="button">Video YT</button>
+      </div>
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Cari judul, penyanyi, atau penggalan lirik..."
+          autocomplete="off"
+        />
+        <button id="searchBtn" class="btn btn-primary" type="button">Cari</button>
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 01 BERANDA -->
+      <section id="panel-home" class="panel active">
+        <h2 class="section-title"><span>01</span> Rilis Cepat &amp; Lokal</h2>
+        <div class="card" style="margin-bottom:14px; background: var(--acid);">
+          <div class="card-title">Putar Audio Lokal / Tempel Link YouTube Music</div>
+          <div class="controls-row">
+            <input id="ytUrlInput" type="text" placeholder="Tempel link music.youtube.com / youtube.com..." style="flex:1; padding:8px;" />
+            <button id="loadYtUrlBtn" class="btn btn-primary" type="button">Muat YT</button>
+          </div>
+          <div class="controls-row">
+            <label class="btn" style="display:inline-flex; align-items:center; gap:6px;">
+              Upload Audio Lokal
+              <input id="localAudioInput" type="file" accept="audio/*" style="display:none;" />
+            </label>
+            <button id="demoBtn" class="btn btn-danger" type="button">Muat Sampel</button>
+          </div>
+        </div>
+        <div id="homeGrid" class="grid"></div>
+      </section>
+
+      <!-- 02 HASIL CARI -->
+      <section id="panel-search" class="panel">
+        <h2 class="section-title"><span>02</span> Semua Hasil Pencarian</h2>
+        <div class="filter-row">
+          <button class="pill active" data-filter="all" type="button">Semua</button>
+          <button class="pill" data-filter="synced" type="button">Tersinkron</button>
+          <button class="pill" data-filter="plain" type="button">Teks Saja</button>
+        </div>
+        <div id="searchGrid" class="grid"></div>
+      </section>
+
+      <!-- 03 KINETIC LYRICS -->
+      <section id="panel-lyrics" class="panel">
+        <div class="stage-box">
+          <div class="stage-header">
+            <img id="stageCover" class="stage-cover" src="" alt="Cover" />
+            <div>
+              <div id="stageTitle" style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.1rem;">Belum ada lagu</div>
+              <div id="stageArtist" style="font-family:'Space Mono',monospace; font-size:0.78rem; color:var(--acid);">Pilih lagu dari pencarian</div>
+            </div>
+          </div>
+
+          <div class="lyrics-viewport">
+            <div id="lyricPrev" class="lyric-prev">&nbsp;</div>
+            <div id="lyricActive" class="lyric-active">SIAP MEMUTAR</div>
+            <div id="lyricNext" class="lyric-next">&nbsp;</div>
+          </div>
+
+          <div id="beatBars" class="beat-bars"></div>
+        </div>
+
+        <div class="controls-row">
+          <button id="offsetMinus" class="btn" type="button">-0.5s</button>
+          <button id="offsetPlus" class="btn" type="button">+0.5s</button>
+          <button id="tapSyncBtn" class="btn btn-acid" type="button">Tap Sync (S)</button>
+          <button id="nextYtBtn" class="btn" type="button">Ganti Versi YT</button>
+        </div>
+
+        <div id="ytWrap" class="yt-wrap">
+          <div id="ytPlayer"></div>
+        </div>
+        <audio id="localAudio" style="width:100%; margin-top:10px; display:none;" controls></audio>
+      </section>
+    </main>
+
+    <div class="mini-dock">
+      <img id="miniCover" class="mini-cover" src="" alt="Cover" />
+      <div class="mini-info">
+        <div id="miniTitle" class="mini-title">SONO//DECK Ready</div>
+        <div id="miniArtist" class="mini-artist">Cari lagu untuk mulai</div>
+      </div>
+      <button id="miniPlayBtn" class="btn btn-primary" type="button">Play</button>
+    </div>
+
+    <nav class="rail">
+      <button class="tab-btn active" data-tab="home" type="button">01 · BERANDA</button>
+      <button class="tab-btn" data-tab="search" type="button">02 · CARI</button>
+      <button class="tab-btn" data-tab="lyrics" type="button">03 · LIRIK</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    const COVER_CACHE_KEY = "sono_deck_cover_cache_v1";
+    const coverCache = new Map();
+    let ytPlayer = null;
+    let ytReady = false;
+    let useLocal = false;
+    let searchResults = [];
+    let activeFilter = "all";
+    let lyrics = [];
+    let offsetSec = 0;
+    let currentTimeSec = 0;
+    let timerId = null;
+    let beatTimerId = null;
+    let lastTouchEnd = 0;
+
+    // Anti double-tap zoom
+    document.addEventListener("touchend", (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        if (!["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) {
+          e.preventDefault();
+        }
+      }
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    function loadCache() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
+        Object.entries(raw).forEach(([k, v]) => coverCache.set(k, v));
+      } catch (_) {}
+    }
+
+    function saveCache() {
+      try {
+        const entries = Array.from(coverCache.entries()).slice(-100);
+        localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+      } catch (_) {}
+    }
+
+    function makeFallbackSvg(title, artist) {
+      const t = (title || "SONO").slice(0, 12).replace(/[<>&"]/g, "");
+      const a = (artist || "DECK").slice(0, 14).replace(/[<>&"]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+        <rect width="300" height="300" fill="#16181D"/>
+        <rect x="16" y="16" width="268" height="268" fill="#C8F31D" stroke="#F4EFE6" stroke-width="6"/>
+        <text x="150" y="140" font-family="monospace" font-weight="bold" font-size="28" text-anchor="middle" fill="#16181D">${t}</text>
+        <text x="150" y="180" font-family="monospace" font-size="18" text-anchor="middle" fill="#1D4ED8">${a}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    async function resolveCover(title, artist, ytId = "") {
+      const key = `${(title || "").toLowerCase()}::${(artist || "").toLowerCase()}::${ytId}`;
+      if (coverCache.has(key)) return coverCache.get(key);
+
+      if (ytId) {
+        const ytThumb = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+        coverCache.set(key, ytThumb);
+        saveCache();
+        return ytThumb;
+      }
+
+      try {
+        const q = encodeURIComponent(`${artist} ${title}`.trim());
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&limit=1`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.results && data.results[0] && data.results[0].artworkUrl100) {
+            const art = data.results[0].artworkUrl100.replace("100x100bb", "600x600bb");
+            coverCache.set(key, art);
+            saveCache();
+            return art;
+          }
+        }
+      } catch (_) {}
+
+      const fallback = makeFallbackSvg(title, artist);
+      coverCache.set(key, fallback);
+      return fallback;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`panel-${tab}`).classList.add("active");
+      document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add("active");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Beat bars setup
+    const beatWrap = document.getElementById("beatBars");
+    for (let i = 0; i < 18; i++) {
+      const bar = document.createElement("div");
+      bar.className = "beat-bar";
+      beatWrap.appendChild(bar);
+    }
+
+    function animateBeats(active) {
+      clearInterval(beatTimerId);
+      const bars = document.querySelectorAll(".beat-bar");
+      if (!active) {
+        bars.forEach(b => b.style.height = "6px");
+        return;
+      }
+      beatTimerId = setInterval(() => {
+        bars.forEach(b => {
+          b.style.height = (8 + Math.floor(Math.random() * 28)) + "px";
+        });
+      }, 160);
+    }
+
+    function parseLRC(lrcText, plainText) {
+      const out = [];
+      if (lrcText) {
+        const lines = lrcText.split(/?
+/);
+        for (const line of lines) {
+          const m = line.match(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/);
+          if (m) {
+            const min = parseInt(m[1], 10);
+            const sec = parseInt(m[2], 10);
+            const ms = m[3] ? parseInt(m[3].padEnd(3, "0"), 10) : 0;
+            const text = m[4].trim();
+            if (text) out.push({ time: min * 60 + sec + ms / 1000, text });
+          }
+        }
+      }
+      if (!out.length && plainText) {
+        plainText.split(/?
+/).filter(Boolean).forEach((text, i) => {
+          out.push({ time: i * 4, text: text.trim() });
+        });
+      }
+      return out.sort((a, b) => a.time - b.time);
+    }
+
+    function renderLyricsAt(t) {
+      if (!lyrics.length) {
+        document.getElementById("lyricPrev").textContent = "";
+        document.getElementById("lyricActive").textContent = "LIRIK BELUM TERSEDIA";
+        document.getElementById("lyricNext").textContent = "";
+        return;
+      }
+      const adjusted = t + offsetSec;
+      let idx = 0;
+      for (let i = 0; i < lyrics.length; i++) {
+        if (adjusted >= lyrics[i].time) idx = i;
+        else break;
+      }
+      document.getElementById("lyricPrev").textContent = idx > 0 ? lyrics[idx - 1].text : "";
+      document.getElementById("lyricActive").textContent = lyrics[idx].text;
+      document.getElementById("lyricNext").textContent = idx + 1 < lyrics.length ? lyrics[idx + 1].text : "";
+    }
+
+    function startSyncLoop() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        if (useLocal) {
+          const aud = document.getElementById("localAudio");
+          if (!aud.paused) {
+            currentTimeSec = aud.currentTime;
+            renderLyricsAt(currentTimeSec);
+          }
+        } else if (ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+          const state = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+          if (state === 1) {
+            currentTimeSec = ytPlayer.getCurrentTime();
+            renderLyricsAt(currentTimeSec);
+          }
+        }
+      }, 150);
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player("ytPlayer", {
+        height: "100%",
+        width: "100%",
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => { ytReady = true; startSyncLoop(); },
+          onStateChange: (e) => {
+            animateBeats(e.data === 1);
+            document.getElementById("miniPlayBtn").textContent = e.data === 1 ? "Pause" : "Play";
+          }
+        }
+      });
+    };
+
+    function extractYtId(url) {
+      const m = String(url || "").match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
+
+    async function selectTrack(track) {
+      useLocal = false;
+      document.getElementById("localAudio").style.display = "none";
+      document.getElementById("ytWrap").classList.remove("hidden");
+
+      const title = track.trackName || track.name || "Untitled";
+      const artist = track.artistName || "Unknown Artist";
+      lyrics = parseLRC(track.syncedLyrics, track.plainLyrics);
+      offsetSec = 0;
+
+      document.getElementById("stageTitle").textContent = title;
+      document.getElementById("stageArtist").textContent = artist;
+      document.getElementById("miniTitle").textContent = title;
+      document.getElementById("miniArtist").textContent = artist;
+
+      const fallback = makeFallbackSvg(title, artist);
+      document.getElementById("stageCover").src = fallback;
+      document.getElementById("miniCover").src = fallback;
+
+      resolveCover(title, artist).then(url => {
+        document.getElementById("stageCover").src = url;
+        document.getElementById("miniCover").src = url;
+      });
+
+      switchTab("lyrics");
+      renderLyricsAt(0);
+      showToast(`Memutar: ${title} — ${artist}`);
+
+      if (ytReady && ytPlayer) {
+        ytPlayer.loadPlaylist({
+          listType: "search",
+          list: `${artist} ${title} official audio`,
+          index: 0
+        });
+      }
+      document.getElementById("suggestions").classList.remove("open");
+    }
+
+    async function searchLRCLIB(query) {
+      const q = (query || "").trim();
+      if (!q) return [];
+      const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return [];
+      return await res.json();
+    }
+
+    function renderGrid(containerId, list) {
+      const grid = document.getElementById(containerId);
+      grid.innerHTML = "";
+      if (!list.length) {
+        grid.innerHTML = `<div class="card"><div class="card-title">Tidak ada hasil</div><div class="card-meta">Coba kata kunci lain</div></div>`;
+        return;
+      }
+      list.slice(0, 30).forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const isSynced = Boolean(item.syncedLyrics);
+        const fallback = makeFallbackSvg(item.trackName, item.artistName);
+        card.innerHTML = `
+          <img class="card-cover" src="${fallback}" alt="cover" />
+          <div class="card-title">${item.trackName || item.name}</div>
+          <div class="card-meta">${item.artistName || "Unknown"}</div>
+          <div><span class="badge ${isSynced ? "badge-synced" : "badge-plain"}">${isSynced ? "Tersinkron" : "Teks Saja"}</span></div>
+        `;
+        card.addEventListener("click", () => selectTrack(item));
+        grid.appendChild(card);
+
+        const img = card.querySelector("img");
+        resolveCover(item.trackName, item.artistName).then(url => { img.src = url; });
+      });
+    }
+
+    function applyFilterAndRender() {
+      let filtered = searchResults;
+      if (activeFilter === "synced") filtered = searchResults.filter(x => Boolean(x.syncedLyrics));
+      if (activeFilter === "plain") filtered = searchResults.filter(x => !x.syncedLyrics);
+      renderGrid("searchGrid", filtered);
+    }
+
+    // Search events
+    let sugTimer = null;
+    const searchInput = document.getElementById("searchInput");
+    const suggestionsEl = document.getElementById("suggestions");
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(sugTimer);
+      const q = searchInput.value.trim();
+      if (q.length < 2) {
+        suggestionsEl.classList.remove("open");
+        return;
+      }
+      sugTimer = setTimeout(async () => {
+        const data = await searchLRCLIB(q);
+        searchResults = data;
+        suggestionsEl.innerHTML = "";
+        data.slice(0, 6).forEach(item => {
+          const row = document.createElement("div");
+          row.className = "sug-item";
+          const fb = makeFallbackSvg(item.trackName, item.artistName);
+          row.innerHTML = `
+            <img src="${fb}" alt="cover" />
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.trackName}</div>
+              <div style="font-family:'Space Mono',monospace; font-size:0.72rem;">${item.artistName}</div>
+            </div>
+            <span class="badge ${item.syncedLyrics ? "badge-synced" : "badge-plain"}">${item.syncedLyrics ? "SYNC" : "TXT"}</span>
+          `;
+          row.addEventListener("click", () => selectTrack(item));
+          suggestionsEl.appendChild(row);
+          resolveCover(item.trackName, item.artistName).then(u => { row.querySelector("img").src = u; });
+        });
+        if (data.length) suggestionsEl.classList.add("open");
+      }, 320);
+    });
+
+    async function runFullSearch() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      suggestionsEl.classList.remove("open");
+      showToast("Mencari lagu...");
+      searchResults = await searchLRCLIB(q);
+      applyFilterAndRender();
+      switchTab("search");
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", runFullSearch);
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runFullSearch();
+    });
+
+    document.querySelectorAll(".pill").forEach(p => {
+      p.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        activeFilter = p.dataset.filter;
+        applyFilterAndRender();
+      });
+    });
+
+    // Controls
+    document.getElementById("offsetMinus").addEventListener("click", () => {
+      offsetSec -= 0.5;
+      showToast(`Offset: ${offsetSec.toFixed(1)}s`);
+    });
+    document.getElementById("offsetPlus").addEventListener("click", () => {
+      offsetSec += 0.5;
+      showToast(`Offset: ${offsetSec.toFixed(1)}s`);
+    });
+    document.getElementById("tapSyncBtn").addEventListener("click", () => {
+      offsetSec = 0;
+      showToast(`Sinkronisasi di ${currentTimeSec.toFixed(1)}s`);
+    });
+    document.getElementById("nextYtBtn").addEventListener("click", () => {
+      if (ytReady && ytPlayer && typeof ytPlayer.nextVideo === "function") {
+        ytPlayer.nextVideo();
+        showToast("Mencoba versi video berikutnya...");
+      }
+    });
+    document.getElementById("toggleYtBtn").addEventListener("click", () => {
+      document.getElementById("ytWrap").classList.toggle("hidden");
+    });
+
+    document.getElementById("loadYtUrlBtn").addEventListener("click", () => {
+      const id = extractYtId(document.getElementById("ytUrlInput").value);
+      if (!id) {
+        showToast("Link YouTube tidak valid");
+        return;
+      }
+      useLocal = false;
+      document.getElementById("ytWrap").classList.remove("hidden");
+      switchTab("lyrics");
+      if (ytReady && ytPlayer) ytPlayer.loadVideoById(id);
+      resolveCover("YouTube", "Track", id).then(u => {
+        document.getElementById("stageCover").src = u;
+        document.getElementById("miniCover").src = u;
+      });
+    });
+
+    document.getElementById("localAudioInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      useLocal = true;
+      const aud = document.getElementById("localAudio");
+      aud.src = URL.createObjectURL(file);
+      aud.style.display = "block";
+      document.getElementById("ytWrap").classList.add("hidden");
+      document.getElementById("stageTitle").textContent = file.name;
+      document.getElementById("stageArtist").textContent = "Audio Lokal";
+      switchTab("lyrics");
+      aud.play();
+      animateBeats(true);
+      startSyncLoop();
+    });
+
+    document.getElementById("miniPlayBtn").addEventListener("click", () => {
+      if (useLocal) {
+        const aud = document.getElementById("localAudio");
+        if (aud.paused) { aud.play(); animateBeats(true); }
+        else { aud.pause(); animateBeats(false); }
+      } else if (ytReady && ytPlayer) {
+        const st = ytPlayer.getPlayerState();
+        if (st === 1) ytPlayer.pauseVideo();
+        else ytPlayer.playVideo();
+      }
+    });
+
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      selectTrack({
+        trackName: "Laskar Pelangi",
+        artistName: "Nidji",
+        syncedLyrics: "[00:00.00]Mimpi adalah kunci\n[00:05.00]Untuk kita menaklukkan dunia"
+      });
+    });
+
+    // Init
+    loadCache();
+    const initFb = makeFallbackSvg("SONO", "DECK");
+    document.getElementById("stageCover").src = initFb;
+    document.getElementById("miniCover").src = initFb;
+  </script>
+</body>
+</html>
